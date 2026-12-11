@@ -7,10 +7,11 @@
 //
 // Variáveis de ambiente:
 //   PLUGGY_WEBHOOK_SEGREDO  obrigatória
-//   PLUGGY_CLIENT_ID        obrigatória
+//   PLUGGY_APPS             (ou PLUGGY_CLIENT_ID) pra conferir que o aviso é de uma aplicação nossa
 
 const crypto = require("crypto");
 const {lerCorpo} = require("./_comum.js");
+const {clientIds} = require("./_conta.js");
 
 function igual(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -25,7 +26,7 @@ module.exports = async function (req, res) {
   if (!igual(req.headers["x-saldos-segredo"] || "", segredo)) return res.status(401).json({erro: "segredo"});
 
   const aviso = lerCorpo(req) || {};
-  if (aviso.clientId && aviso.clientId !== process.env.PLUGGY_CLIENT_ID) return res.status(200).json({ok: true, ignorado: true});
+  if (aviso.clientId && clientIds().indexOf(aviso.clientId) < 0) return res.status(200).json({ok: true, ignorado: true});
 
   // só o tipo do evento e o id do item: é um sinal, os dados se buscam na Pluggy
   console.log("[bancos] aviso da Pluggy:", String(aviso.event || "?").slice(0, 60), "item", String(aviso.itemId || "-").slice(0, 60));

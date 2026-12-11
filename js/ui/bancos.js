@@ -1,5 +1,5 @@
 import {esc, money} from "../core/formato.js";
-import {testarBancos} from "../dados/bancos.js";
+import {testarBancos, textoErro} from "../dados/bancos.js";
 import {render} from "./render.js";
 
 // Tela de teste da ligação com os bancos (fase a). Só aparece no perfil quando o endereço tem
@@ -8,23 +8,6 @@ import {render} from "./render.js";
 var estado={carregando:false,dias:7,lista:null,webhook:null,erro:null};
 
 export function bancosEmTeste(){return /[?&]bancos\b/.test(location.search)}
-
-var ERROS={
-  login:"Entre na sua conta pra testar.",
-  sem_acesso:"Esta parte é só da conta dona das conexões.",
-  sem_servidor:"O servidor não respondeu. Esse teste só funciona no site publicado na Vercel.",
-  rede:"Sem conexão agora. Tente de novo.",
-  login_indisponivel:"Não deu pra conferir o login agora. Tente de novo."
-};
-
-function textoErro(d){
-  if(d.erro==="sem_config"){
-    return "Falta configurar na Vercel: "+(d.falta||[]).join(", ")+"."+
-      (d.seuUid?" O valor de DONO_UID pra esta conta é "+d.seuUid+".":"");
-  }
-  if(d.erro==="pluggy")return "A Pluggy recusou o pedido: "+(d.detalhe||"sem detalhe")+".";
-  return ERROS[d.erro]||"Não deu certo ("+(d.erro||"erro")+").";
-}
 
 function dataHora(iso){
   if(!iso)return "nunca";

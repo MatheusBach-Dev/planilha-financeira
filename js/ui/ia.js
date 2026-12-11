@@ -5,6 +5,7 @@ import {HOJE_DIA, HOJE_KEY, diasNoMes, fmtDia, hoje, hojeZero, key, maisDias, pa
 import {mesLeitura, ui} from "../core/estado.js";
 import {$, DOW, MESES, esc, money} from "../core/formato.js";
 import {acharLancamento, adicionarLancamento, editarLancamento, removerLancamento} from "../core/lancamentos.js";
+import {soltarDoBanco} from "../dados/bancos.js";
 import {iaDisponivel, perguntarIA} from "../dados/ia.js";
 import {salvarMes} from "../dados/persistencia.js";
 import {sessao} from "../dados/sessao.js";
@@ -131,8 +132,13 @@ export function confirmarIA(i){
   var it=conversa.itens[+i];
   if(!it||it.estado!=="pendente")return;
   if(sessao.readOnly)return toast("Você tem acesso só de leitura aqui.");
+  var lc=acharLancamento(it.k,it.id);
   var ok=it.acao==="apagar"?removerLancamento(it.k,it.id):!!editarLancamento(it.k,it.id,it.campos);
-  if(ok){it.estado="feito";salvarMes(it.k);render()}
+  if(ok){
+    it.estado="feito";salvarMes(it.k);render();
+    // apagou um lançamento conferido com o banco: a movimentação volta pra lista "a revisar"
+    if(it.acao==="apagar"&&lc&&lc.bk)soltarDoBanco(lc.bk,{tipo:"lanc",k:it.k,id:it.id});
+  }
   else{it.estado="erro";it.texto="Não achei mais "+it.sobre+"."}
   renderConversa();
 }

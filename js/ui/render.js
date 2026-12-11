@@ -8,6 +8,7 @@ import {temPagamento, valorPagamento} from "../core/pagamento.js";
 import {iaDisponivel} from "../dados/ia.js";
 import {sessao} from "../dados/sessao.js";
 import {montarLateral} from "./ia.js";
+import {renderAbaBancos} from "./abaBancos.js";
 import {renderInvestir} from "./investir.js";
 import {renderPaineis} from "./ledger.js";
 import {renderMes} from "./mes.js";
@@ -108,6 +109,7 @@ export function render(){
   if(ui.tab==="mes")renderMes(r,ciclo,plano);
   if(ui.tab==="set")renderSet();
   if(ui.tab==="investir")renderInvestir();
+  if(ui.tab==="bancos")renderAbaBancos();
 
   if(marcaFoco&&document.activeElement!==focoAnt){
     var volta=document.querySelector('#viewSet [data-set="'+marcaFoco+'"]');

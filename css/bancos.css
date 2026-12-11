@@ -1,0 +1,55 @@
+/* ————— aba bancos (abaBancos.js): saldos de cada banco, busca automática e importar ————— */
+/* usa o mesmo esqueleto do perfil (.set); aqui só o que é dela */
+
+/* topo: soma das contas e diferença pro app */
+.bk-soma{margin:0 0 10px}
+.bk-soma>span{display:block;font-size:12.5px;color:var(--text-dim)}
+.bk-soma>b{display:block;font-family:var(--display);font-size:30px;font-weight:600;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.bk-dif{margin:0;padding:8px 11px;border-radius:8px;background:var(--sea-soft);font-size:13px;line-height:1.45}
+.bk-dif.ok{background:var(--pos-pale)}
+.bk-dif b{font-weight:600}
+
+/* um card por banco */
+.bk-bancos{display:grid;gap:12px;margin:18px 0 0}
+.bk-banco{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 14px 6px}
+.bk-cab{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:4px}
+.bk-cab h3{font-family:var(--display);font-size:16px;font-weight:600;margin:0;flex:1 1 auto;min-width:0}
+.bk-hora{font-size:12.5px;font-weight:600;color:var(--sea);white-space:nowrap}
+.bk-hora.velho{color:var(--neg-deep)}
+.bk-status{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--pos-pale);color:var(--pos-deep);white-space:nowrap}
+.bk-status.ruim{background:var(--neg-pale);color:var(--neg-deep)}
+.bk-mini{margin:0 0 6px;font-size:12px;color:var(--text-dim)}
+.bk-mini.velho{color:var(--neg-deep)}
+.bk-banco .fixo b.neg{color:var(--neg-deep)}
+.bk-banco .fixo.bk-cartao{border-bottom:0;padding-bottom:4px}
+.bk-fatura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.bk-fatura>div{background:var(--surface-2);border-radius:8px;padding:7px 9px;min-width:0;
+  display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+.bk-fatura span{display:block;font-size:11px;line-height:1.25;color:var(--text-dim)}
+.bk-fatura b{display:block;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-banco .bk-nota{margin:4px 0 10px}
+.bk-banco .bk-nota a,.bancos p.hint a{color:inherit;text-decoration:underline}
+.bancos .bk-bancos + .bloco{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+
+/* importar do banco (seção bancos do perfil) */
+.rv-sub{font-family:var(--display);font-size:14px;font-weight:600;margin:24px 0 6px}
+.imp-resumo{display:flex;gap:8px;margin:0 0 12px}
+.imp-resumo>div{flex:1;min-width:0;background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.imp-resumo b{display:block;font-family:var(--display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.imp-resumo span{display:block;font-size:12px;color:var(--text-dim);line-height:1.3}
+.imp-prog{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:4px 0 8px}
+.imp-prog i{display:block;height:100%;background:var(--sea);transition:width .3s}
+.bloco .rv-acoes{margin:0 0 4px}
+
+@media (max-width:339px){
+  .bk-fatura{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bk-fatura>div:last-child{grid-column:1/-1}
+}
+@media (min-width:760px){
+  html:not(.largo)[data-aba="bancos"] .hero{display:none}
+  .bancos .blocos{max-width:720px;margin:0 auto}
+  .bancos .bloco + .bloco,.bancos .bk-bancos + .bloco{margin-top:28px;padding-top:22px}
+  .bk-bancos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.largo[data-aba="bancos"] .monthnav{display:none}

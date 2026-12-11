@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/checkin.css">
 <link rel="stylesheet" href="css/parcelas.css">
 <link rel="stylesheet" href="css/revisar.css">
+<link rel="stylesheet" href="css/bancos.css">
 <link rel="stylesheet" href="css/computador.css">
 </head>
 <body>
@@ -42,6 +43,7 @@
       <button data-tab="saldos" aria-current="true">saldos</button>
       <button data-tab="mes">mês</button>
       <button data-tab="investir">investir</button>
+      <button data-tab="bancos">bancos</button>
       <button data-tab="set">perfil</button>
     </nav>
     <div class="topacoes top-dir">
@@ -108,6 +110,7 @@
   <section class="view mes" id="viewMes" hidden></section>
   <section class="view set" id="viewSet" hidden></section>
   <section class="view investir" id="viewInvestir" hidden></section>
+  <section class="view set bancos" id="viewBancos" hidden></section>
 
   <nav class="tabbar">
     <button data-tab="saldos" aria-current="true">
@@ -125,6 +128,10 @@
     <button data-tab="investir">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5.5-5.5 4 4L20 10"/><path d="M15 10h5v5"/></svg>
       investir
+    </button>
+    <button data-tab="bancos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M6 10.5v7M10 10.5v7M14 10.5v7M18 10.5v7"/><path d="M3.5 19.5h17"/></svg>
+      bancos
     </button>
     <button data-tab="set">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2 16.7 7.3M7.3 16.7l-2.1 2.1"/></svg>

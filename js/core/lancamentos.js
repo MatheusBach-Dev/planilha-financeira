@@ -6,6 +6,8 @@ import {uid} from "./formato.js";
 export function adicionarLancamento(k,c){
   var doc=mesDoc(k);
   var novo={id:uid(),desc:c.desc,dia:c.dia,tipo:c.tipo,valor:c.valor,cartao:!!c.cartao,cat:c.cat||""};
+  // bk: id da movimentação do banco ligada; doBanco: o lançamento nasceu da revisão do banco
+  if(c.bk){novo.bk=c.bk;if(c.doBanco)novo.doBanco=true}
   doc.lancamentos.push(novo);
   if(novo.tipo==="diario"&&doc.conferidos.indexOf(novo.dia)<0){
     doc.conferidos.push(novo.dia);
@@ -19,6 +21,8 @@ export function editarLancamento(k,id,c){
   doc.lancamentos=doc.lancamentos.map(function(l){
     if(l.id!==id)return l;
     editado={id:l.id,desc:c.desc,dia:c.dia,tipo:c.tipo,valor:c.valor,cartao:!!c.cartao,cat:c.cat||""};
+    // editar não solta a ligação com o banco
+    if(l.bk){editado.bk=l.bk;if(l.doBanco)editado.doBanco=true}
     return editado;
   });
   return editado;
