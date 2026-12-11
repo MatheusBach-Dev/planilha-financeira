@@ -22,6 +22,32 @@ var HORA=3600000,DIA=24*HORA;
 
 var tela={imp:{de:"",ate:"",fase:"",prog:null,res:null,msg:"",erro:false}};
 
+// olho do topo: esconde os valores, igual nos apps de banco. Fica guardado só neste aparelho.
+var CHAVE_OLHO="bach.saldosBancos";
+var escondidos=false;
+try{escondidos=localStorage.getItem(CHAVE_OLHO)==="escondidos"}catch(e){}
+
+var OCULTO="R$ ••••";
+function valor(n){return escondidos?OCULTO:money(n)}
+
+var OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var OLHO_FECHADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M9.9 5.7A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.8 0 3.4-.6 4.7-1.4"/>'+
+  '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3.5 3.5l17 17"/></svg>';
+
+function htmlOlho(){
+  var t=escondidos?"Mostrar os saldos":"Esconder os saldos";
+  return '<button type="button" class="bk-olho" id="bkOlho" aria-pressed="'+escondidos+'" aria-label="'+t+'" title="'+t+'">'+
+    (escondidos?OLHO_FECHADO:OLHO)+'</button>';
+}
+
+function trocarOlho(){
+  escondidos=!escondidos;
+  try{localStorage.setItem(CHAVE_OLHO,escondidos?"escondidos":"visiveis")}catch(e){}
+  render();
+}
+
 function dataBR(iso){return String(iso||"").slice(0,10).split("-").reverse().join("/")}
 function diaMes(iso){var p=String(iso||"").split("-");return p.length>=3?p[2].slice(0,2)+"/"+p[1]:""}
 function nomeMes(k){var pk=parseKey(k);return MESES[pk.m]+" de "+pk.y}
@@ -73,8 +99,8 @@ function htmlTopo(grupos){
   var txt=Math.abs(dif)<0.005?"bate com o app":
     dif<0?"o app está <b>"+money(-dif)+"</b> acima do banco":"o banco tem <b>"+money(dif)+"</b> a mais que o app";
   return '<div class="bk-soma">'+
-      '<span>nas contas correntes e poupanças</span><b>'+money(soma)+'</b>'+
-      '<p class="bk-dif'+(Math.abs(dif)<0.005?' ok':'')+'">O app mostra '+money(app)+' hoje: '+txt+'.</p>'+
+      '<span>nas contas correntes e poupanças</span><b>'+valor(soma)+'</b>'+
+      '<p class="bk-dif'+(Math.abs(dif)<0.005?' ok':'')+'">'+(escondidos?"Os saldos estão escondidos. Toque no olho pra ver.":'O app mostra '+money(app)+' hoje: '+txt+'.')+'</p>'+
     '</div>'+
     '<p class="hint">Dinheiro em espécie e investimentos não entram nessa soma. Os saldos vêm do Meu Pluggy, que atualiza uma vez por dia: '+
       'podem ter até 24 h de atraso, e o que você gastou hoje pode ainda não ter chegado.</p>';
@@ -88,12 +114,12 @@ function htmlConta(c){
   var nome=esc(c.nome||ROTULO[c.tipo]||"conta");
   if(c.tipo!=="cartao"){
     return '<div class="fixo"><div class="d">'+nome+'<small>'+info.join(" · ")+'</small></div>'+
-      '<b class="'+(c.saldo<0?'neg':'')+'">'+(typeof c.saldo==="number"?money(c.saldo):"—")+'</b></div>';
+      '<b class="'+(c.saldo<0&&!escondidos?'neg':'')+'">'+(typeof c.saldo==="number"?valor(c.saldo):"—")+'</b></div>';
   }
   return '<div class="fixo bk-cartao"><div class="d">'+nome+'<small>'+info.join(" · ")+'</small></div></div>'+
     '<div class="bk-fatura">'+
-      '<div><span>fatura aberta</span><b>'+(typeof c.saldo==="number"?money(c.saldo):"—")+'</b></div>'+
-      '<div><span>limite disponível</span><b>'+(typeof c.limiteDisponivel==="number"?money(c.limiteDisponivel):"—")+'</b></div>'+
+      '<div><span>fatura aberta</span><b>'+(typeof c.saldo==="number"?valor(c.saldo):"—")+'</b></div>'+
+      '<div><span>limite disponível</span><b>'+(typeof c.limiteDisponivel==="number"?valor(c.limiteDisponivel):"—")+'</b></div>'+
       '<div><span>vencimento</span><b>'+(c.vencimento?diaMes(c.vencimento):"—")+'</b></div>'+
     '</div>';
 }
@@ -235,7 +261,8 @@ export function renderAbaBancos(){
     var grupos=contasPorBanco(),comConta={};
     grupos.forEach(function(g){g.contas.forEach(function(c){if(c.conexao)comConta[c.conexao]=1})});
     var soltas=((bancos.cfg&&bancos.cfg.conexoes)||[]).filter(function(x){return x&&x.id&&!comConta[x.id]});
-    h='<section class="bloco bk-resumo"><h2>bancos</h2>'+htmlTopo(grupos)+
+    h='<section class="bloco bk-resumo">'+
+        (grupos.length?'<div class="bk-titulo"><h2>bancos</h2>'+htmlOlho()+'</div>':'<h2>bancos</h2>')+htmlTopo(grupos)+
         (!grupos.length&&bancos.cfg&&bancos.cfg.ativo?'<p class="hint">Os saldos aparecem aqui depois da próxima busca.</p>':'')+
       '</section>'+
       (grupos.length||soltas.length?'<div class="bk-bancos">'+grupos.map(htmlBanco).join("")+soltas.map(htmlConexaoSolta).join("")+'</div>':'')+
@@ -296,6 +323,7 @@ function atualizar(){
 export function cliqueAbaBancos(e){
   var t=e.target;
   if(!t.closest||!t.closest("#viewBancos"))return false;
+  if(t.closest("#bkOlho")){trocarOlho();return true}
   if(t.closest("#bkAtualizar")){atualizar();return true}
   if(t.closest("#bkLigar")){
     var d=$("bkDesde");

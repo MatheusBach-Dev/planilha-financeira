@@ -1,6 +1,15 @@
 /* ————— aba bancos (abaBancos.js): saldos de cada banco, busca automática e importar ————— */
 /* usa o mesmo esqueleto do perfil (.set); aqui só o que é dela */
 
+/* título com o olho que esconde os saldos */
+.bk-titulo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.bk-titulo h2{margin:0}
+.bk-olho{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-6px -6px -6px 0;border-radius:50%;
+  color:var(--text-dim);-webkit-tap-highlight-color:transparent;transition:background-color .15s ease,color .15s ease}
+.bk-olho:hover{background:var(--surface-2);color:var(--text)}
+.bk-olho[aria-pressed="true"]{color:var(--sea)}
+.bk-olho svg{width:20px;height:20px}
+
 /* topo: soma das contas e diferença pro app */
 .bk-soma{margin:0 0 10px}
 .bk-soma>span{display:block;font-size:12.5px;color:var(--text-dim)}
