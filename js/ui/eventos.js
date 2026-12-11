@@ -3,6 +3,7 @@ import {entrarGoogle, sairDaConta} from "../dados/firebase.js";
 import {salvarConfig} from "../dados/persistencia.js";
 import {sessao} from "../dados/sessao.js";
 import {apagarFixo, apagarParc, aplicarAperto, desfazerAperto, desfazerPagoConta, limpar, limparDias, marcarAte, marcarDia, mover, naoPagarConta, remover, removerFixo, salvarConfigManual, salvarFixo, salvarNovo, salvarPagamento, salvarPagoConta, salvarParc, setTab, voltarACobrarConta} from "./acoes.js";
+import {cliqueAbaBancos, mudancaAbaBancos} from "./abaBancos.js";
 import {cliqueBancos} from "./bancos.js";
 import {abrirParcelamento, atualizaParcelamento} from "./parcelas.js";
 import {abrirCheckin, abrirCores, abrirDia, abrirNovo, abrirNovoFixo, abrirPagamento, abrirPagarConta, atualizaAvisoFixo, atualizaRegraFixo, atualizaRegraPag, atualizaSeg, fe, fecharSheet, scrim} from "./folhas.js";
@@ -34,6 +35,7 @@ export function ligarEventos(){
     if(t)return setTab(t.dataset.tab);
     if(cliqueInvestir(e))return;
     if(cliqueRevisar(e))return;
+    if(cliqueAbaBancos(e))return;
     if(cliqueBancos(e))return;
     if(e.target.closest("#fabAdd,#topAdd"))return abrirNovo();
     var cm=e.target.closest("[data-checkinmes]");
@@ -147,6 +149,7 @@ export function ligarEventos(){
   document.addEventListener("input",function(e){
     if(mudancaInvestir(e))return;
     if(mudancaRevisar(e))return;
+    if(mudancaAbaBancos(e))return;
     if(e.target.closest&&e.target.closest("#viewSet [data-set]")){
       ui.cfgSujo=true;atualizaSaveBar();
     }
@@ -155,6 +158,7 @@ export function ligarEventos(){
   document.addEventListener("change",function(e){
     if(mudancaInvestir(e))return;
     if(mudancaRevisar(e))return;
+    if(mudancaAbaBancos(e))return;
     var s=e.target.closest("[data-set]");
     if(s){
       var k=s.dataset.set;

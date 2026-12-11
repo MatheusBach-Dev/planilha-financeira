@@ -1,7 +1,7 @@
 import {FB_VER, FIREBASE_CONFIG} from "../config.js";
 import {localLoad, localSave, normalizarConfig, state, temDados} from "../core/estado.js";
 import {$} from "../core/formato.js";
-import {assinarBancos} from "./bancos.js";
+import {assinarBancos, mesesCarregados} from "./bancos.js";
 import {conectar} from "./claude.js";
 import {salvarConfig, salvarMes} from "./persistencia.js";
 import {sessao} from "./sessao.js";
@@ -99,6 +99,7 @@ export function assinarFirestore(){
     else if(!sessao.syncConfig)salvarConfig();
     sessao.syncConfig=true;
     aplicarTema();localSave();render();
+    mesesCarregados();
   },erro));
   sessao.unsub.push(F.onSnapshot(F.collection(sessao.fsdb,"users",sessao.usuarioId,"meses"),function(snap){
     var remoto={};
@@ -117,6 +118,7 @@ export function assinarFirestore(){
       });
     }
     state.meses=remoto;localSave();render();
+    mesesCarregados();
   },erro));
   sessao.unsub.push(assinarBancos(render));
 }

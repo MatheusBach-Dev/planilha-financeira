@@ -185,7 +185,8 @@ export function abertasNoIntervalo(aIso,bIso){
 function itemDaConta(c,dia,valor){
   return {id:c.id,dia:dia,tipo:c.tipo,valor:valor,desc:c.desc,cat:c.cat,fixo:true,cartao:c.cartao,
           adiadaDe:c.status==="pago"?0:c.adiadaDe,checkin:c.status,chave:c.chave,mesConta:c.k,
-          venc:c.venc,semDia:c.semDia,pagoEm:c.pago?c.pago.data:null,parcela:c.parcela||null};
+          venc:c.venc,semDia:c.semDia,pagoEm:c.pago?c.pago.data:null,parcela:c.parcela||null,
+          bk:(c.pago&&c.pago.bk)||""};
 }
 
 export function fixosDoMes(k){
@@ -194,8 +195,10 @@ export function fixosDoMes(k){
     if(pedeCheckin(f)||!fixoAtivo(f,k)||pulado(d,f))return;
     var dia=diaDoFixo(f,pk.y,pk.m);
     var nominal=diaDoFixo(Object.assign({},f,{espera:false}),pk.y,pk.m);
+    // conferida com o banco: o vínculo fica em pagos["fixo:<série>"] (não muda o valor)
+    var lig=d.pagos["fixo:"+serieDoFixo(f)];
     out.push({id:"fix:"+f.id,dia:dia,tipo:f.tipo,valor:f.valor,desc:f.desc,
-              fixo:true,cartao:!!f.cartao,adiadaDe:dia!==nominal?nominal:0});
+              fixo:true,cartao:!!f.cartao,adiadaDe:dia!==nominal?nominal:0,bk:(lig&&lig.bk)||""});
   });
   contasDoMes(k).forEach(function(c){
     if(c.status==="auto"||c.status==="aberta")out.push(itemDaConta(c,c.venc,c.valor));
@@ -214,9 +217,12 @@ export function fixosDoMes(k){
 export function pagamentoDoMes(k){
   var pk=parseKey(k),p=regraPagamento(pk.y,pk.m);
   if(!p)return [];
-  if(mesLeitura(k).pulados.indexOf("pag")>=0)return [];
-  return [{id:"pag",dia:diaPagamento(pk.y,pk.m),tipo:"entrada",valor:+p.valor,
-           desc:p.desc||"salário",pagamento:true}];
+  var d=mesLeitura(k);
+  if(d.pulados.indexOf("pag")>=0)return [];
+  // salário conferido com o banco: vale o valor que caiu de verdade
+  var banco=d.pagos.pag;
+  return [{id:"pag",dia:diaPagamento(pk.y,pk.m),tipo:"entrada",valor:banco?+banco.valor||0:+p.valor,
+           desc:p.desc||"salário",pagamento:true,bk:(banco&&banco.bk)||""}];
 }
 
 export function calcular(k,inicial){

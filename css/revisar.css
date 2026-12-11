@@ -35,6 +35,9 @@
 .rv-pe .linkish{margin-top:8px}
 .rv-ignoradas{margin-top:6px}
 .rv-ign .ed{margin-left:4px}
+/* item da planilha ligado a uma movimentação do banco (janela do dia) */
+.selo-banco{color:var(--sea);white-space:nowrap}
+.conta-acao.banco{background:var(--sea-soft);color:var(--text)}
 @media (max-width:559px){
   .revisar{margin:14px}
   .revisar .rv-tipos{flex-basis:100%}

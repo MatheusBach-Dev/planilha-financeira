@@ -4,8 +4,9 @@ import {cicloDoDia} from "../core/ciclo.js";
 import {chaveDia, diasNoMes, hojeZero, key, mesAntes, parseKey, somaMes} from "../core/datas.js";
 import {localSave, mesDoc, padraoConfig, state, ui} from "../core/estado.js";
 import {$, money, uid} from "../core/formato.js";
-import {adicionarLancamento, editarLancamento, removerLancamento} from "../core/lancamentos.js";
+import {acharLancamento, adicionarLancamento, editarLancamento, removerLancamento} from "../core/lancamentos.js";
 import {mesExtenso} from "../core/pagamento.js";
+import {soltarDoBanco} from "../dados/bancos.js";
 import {desmarcarPaga, marcarPaga, naoVouPagar, voltarACobrar} from "../dados/checkin.js";
 import {removerParcelamento, salvarParcelamento} from "../dados/parcelamentos.js";
 import {salvarConfig, salvarMes} from "../dados/persistencia.js";
@@ -174,6 +175,7 @@ export function setTab(name){
   $("viewMes").hidden=name!=="mes";
   $("viewSet").hidden=name!=="set";
   $("viewInvestir").hidden=name!=="investir";
+  $("viewBancos").hidden=name!=="bancos";
   document.querySelectorAll("[data-tab]").forEach(function(b){
     b.setAttribute("aria-current",b.dataset.tab===name?"true":"false");
   });
@@ -244,7 +246,10 @@ export function remover(id,mk){
     if(!confirm("Pular esta conta fixa só neste mês?"))return;
     if(d.pulados.indexOf(fid)<0)d.pulados.push(fid);
   }else{
+    // lançamento conferido com o banco: a movimentação volta pra lista "a revisar"
+    var lc=acharLancamento(k,id);
     removerLancamento(k,id);
+    if(lc&&lc.bk)soltarDoBanco(lc.bk,{tipo:"lanc",k:k,id:id});
   }
   salvarMes(k);render();
   if(fe.diaAberto)abrirDia(fe.diaAberto.dia,fe.diaAberto.k);
