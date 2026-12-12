@@ -8,6 +8,8 @@ export function adicionarLancamento(k,c){
   var novo={id:uid(),desc:c.desc,dia:c.dia,tipo:c.tipo,valor:c.valor,cartao:!!c.cartao,cat:c.cat||""};
   // bk: id da movimentação do banco ligada; doBanco: o lançamento nasceu da revisão do banco
   if(c.bk){novo.bk=c.bk;if(c.doBanco)novo.doBanco=true}
+  // acerto: diferença pro saldo do banco que o app não sabia explicar (dados/diferenca.js)
+  if(c.acerto)novo.acerto=true;
   doc.lancamentos.push(novo);
   if(novo.tipo==="diario"&&doc.conferidos.indexOf(novo.dia)<0){
     doc.conferidos.push(novo.dia);
@@ -23,6 +25,7 @@ export function editarLancamento(k,id,c){
     editado={id:l.id,desc:c.desc,dia:c.dia,tipo:c.tipo,valor:c.valor,cartao:!!c.cartao,cat:c.cat||""};
     // editar não solta a ligação com o banco
     if(l.bk){editado.bk=l.bk;if(l.doBanco)editado.doBanco=true}
+    if(l.acerto)editado.acerto=true;
     return editado;
   });
   return editado;

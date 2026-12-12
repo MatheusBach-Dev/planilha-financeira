@@ -127,6 +127,24 @@ autorização, ligar a busca automática e importar histórico.
 - Um card por banco, com "atualizado há X" (a hora mais antiga entre as contas dele). Passou de 24 h, fica em vermelho.
 - No topo: a soma das contas correntes e poupanças e a diferença pro saldo do app no fim de hoje. Dinheiro em espécie
   e investimentos não entram na soma.
+
+### De onde vem a diferença e "acertar com o banco"
+
+O app não lê o saldo do banco: ele calcula a partir do saldo inicial e do que foi lançado. Quando não bate, o topo da
+aba divide a diferença (app − banco) em três partes que somam ela (`js/dados/diferenca.js`):
+
+- **a revisar**: o que o banco já tem e espera na lista. Pra cada movimentação, conta o que a lista sugere: com algo
+  parecido na planilha, "é o mesmo" (só a diferença de valor; conta vencida passa a sair do saldo inteira); sem, "lançar".
+- **lançado desde o dia em que o banco atualizou** (a atualização mais antiga entre as contas): o que o app tem desse
+  dia até hoje sem ligação com o banco, nem esperando uma movimentação da lista. Deve aparecer na próxima atualização.
+- **sem explicação**: o resto.
+
+"Acertar os R$ X com o banco" lança só a parte sem explicação, hoje: saída quando o app está acima do banco, entrada
+quando está abaixo. É um lançamento comum com `acerto: true` (nome "acerto com o banco"), que dá pra editar ou apagar.
+Acertar de novo no mesmo dia soma no acerto que já existe. O acerto não entra na conciliação (nunca liga com uma
+movimentação). Antes de lançar, a tela pede confirmação e lembra que dinheiro em espécie ou numa caixinha não deve ser
+acertado, e quanto há em contas vencidas sem "paguei". Com uma conexão com problema, o botão não aparece: o banco
+pode ter sido lido pela metade.
 - Conta que some de uma conexão lida sem erro (encerrada) ou de conexão que saiu da configuração é apagada de `contas/`.
   Conexão com erro mantém o último retrato.
 - A validade da autorização só aparece quando é uma data futura: o Meu Pluggy às vezes manda uma data já passada e
