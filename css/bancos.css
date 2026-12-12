@@ -1,6 +1,15 @@
 /* ————— aba bancos (abaBancos.js): saldos de cada banco, busca automática e importar ————— */
 /* usa o mesmo esqueleto do perfil (.set); aqui só o que é dela */
 
+/* título com o olho que esconde os saldos */
+.bk-titulo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.bk-titulo h2{margin:0}
+.bk-olho{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-6px -6px -6px 0;border-radius:50%;
+  color:var(--text-dim);-webkit-tap-highlight-color:transparent;transition:background-color .15s ease,color .15s ease}
+.bk-olho:hover{background:var(--surface-2);color:var(--text)}
+.bk-olho[aria-pressed="true"]{color:var(--sea)}
+.bk-olho svg{width:20px;height:20px}
+
 /* topo: soma das contas e diferença pro app */
 .bk-soma{margin:0 0 10px}
 .bk-soma>span{display:block;font-size:12.5px;color:var(--text-dim)}
@@ -9,6 +18,25 @@
 .bk-dif{margin:0;padding:8px 11px;border-radius:8px;background:var(--sea-soft);font-size:13px;line-height:1.45}
 .bk-dif.ok{background:var(--pos-pale)}
 .bk-dif b{font-weight:600}
+
+/* de onde vem a diferença (as partes somam o valor do topo) e o "acertar com o banco" */
+.bk-porque{margin:12px 0 2px;font-size:12.5px;color:var(--text-dim)}
+.bk-partes{list-style:none;margin:0;padding:0}
+.bk-partes li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0;
+  border-bottom:1px solid var(--line);font-size:13.5px}
+.bk-partes li:last-child{border-bottom:0}
+.bk-partes span{min-width:0}
+.bk-partes small{display:block;margin-top:1px;font-size:12px;line-height:1.4;color:var(--text-dim)}
+.bk-partes b{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk-partes li.resto b{color:var(--neg-deep)}
+.bk-link{display:inline;padding:0;border:0;background:none;font:inherit;color:var(--sea);text-decoration:underline;cursor:pointer}
+.bk-soma .bk-mini{margin:6px 0 0}
+.bk-soma .bk-acerto{margin-top:10px}
+.bk-confirma{margin:10px 0 0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2);font-size:13px;line-height:1.5}
+.bk-confirma p{margin:0 0 8px}
+.bk-confirma b{font-weight:600}
+.bloco .bk-confirma .rv-acoes{margin:10px 0 0}
 
 /* um card por banco */
 .bk-bancos{display:grid;gap:12px;margin:18px 0 0}

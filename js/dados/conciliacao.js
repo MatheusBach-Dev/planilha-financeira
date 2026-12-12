@@ -30,6 +30,7 @@ export function chaveAlvo(a){return a.tipo+"|"+a.k+"|"+a.id}
 function alvosDoMes(k){
   var out=[],pk=parseKey(k),d=mesLeitura(k);
   d.lancamentos.forEach(function(l){
+    if(l.acerto)return;   // acerto com o banco não é movimentação de banco nenhum
     out.push({tipo:"lanc",k:k,id:l.id,desc:l.desc||"",iso:isoData(pk.y,pk.m,+l.dia||1),valor:+l.valor||0,
               entrada:l.tipo==="entrada",bk:l.bk||""});
   });

@@ -1,9 +1,9 @@
-import {calcular, inicialDe} from "../core/calculo.js";
-import {HOJE_DIA, HOJE_ISO, HOJE_KEY, hoje, isoData, maisDias, parseKey} from "../core/datas.js";
+import {HOJE_ISO, hoje, isoData, maisDias, parseKey} from "../core/datas.js";
 import {state} from "../core/estado.js";
 import {$, MESES, esc, money} from "../core/formato.js";
 import {bancos, buscarPeriodo, confirmarImportacao, desligarBancos, ligarBancos, limitesImportacao, pendentes,
         sincronizarBancos} from "../dados/bancos.js";
+import {acertarComBanco, diferencaBanco} from "../dados/diferenca.js";
 import {sessao} from "../dados/sessao.js";
 import {secaoBancosTeste} from "./bancos.js";
 import {render} from "./render.js";
@@ -20,7 +20,34 @@ var SITUACAO={UPDATED:"ok",UPDATING:"atualizando",LOGIN_ERROR:"reconectar",OUTDA
   WAITING_USER_INPUT:"esperando você",WAITING_USER_ACTION:"esperando você"};
 var HORA=3600000,DIA=24*HORA;
 
-var tela={imp:{de:"",ate:"",fase:"",prog:null,res:null,msg:"",erro:false}};
+// acerto: o valor do "acertar com o banco" que espera a pessoa confirmar (null = fechado)
+var tela={imp:{de:"",ate:"",fase:"",prog:null,res:null,msg:"",erro:false},acerto:null};
+
+// olho do topo: esconde os valores, igual nos apps de banco. Fica guardado só neste aparelho.
+var CHAVE_OLHO="bach.saldosBancos";
+var escondidos=false;
+try{escondidos=localStorage.getItem(CHAVE_OLHO)==="escondidos"}catch(e){}
+
+var OCULTO="R$ ••••";
+function valor(n){return escondidos?OCULTO:money(n)}
+
+var OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var OLHO_FECHADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M9.9 5.7A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.8 0 3.4-.6 4.7-1.4"/>'+
+  '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3.5 3.5l17 17"/></svg>';
+
+function htmlOlho(){
+  var t=escondidos?"Mostrar os saldos":"Esconder os saldos";
+  return '<button type="button" class="bk-olho" id="bkOlho" aria-pressed="'+escondidos+'" aria-label="'+t+'" title="'+t+'">'+
+    (escondidos?OLHO_FECHADO:OLHO)+'</button>';
+}
+
+function trocarOlho(){
+  escondidos=!escondidos;
+  try{localStorage.setItem(CHAVE_OLHO,escondidos?"escondidos":"visiveis")}catch(e){}
+  render();
+}
 
 function dataBR(iso){return String(iso||"").slice(0,10).split("-").reverse().join("/")}
 function diaMes(iso){var p=String(iso||"").split("-");return p.length>=3?p[2].slice(0,2)+"/"+p[1]:""}
@@ -36,12 +63,6 @@ function haQuanto(t){
   if(d<HORA)return "há "+Math.round(d/60000)+" min";
   if(d<48*HORA)return "há "+Math.round(d/HORA)+" h";
   return "há "+Math.round(d/DIA)+" dias";
-}
-
-// saldo da planilha no fim do dia de hoje (a mesma linha de hoje da aba saldos)
-function saldoAppHoje(){
-  var r=calcular(HOJE_KEY,inicialDe(HOJE_KEY)),l=r.linhas[HOJE_DIA-1];
-  return l?l.saldo:r.final;
 }
 
 function contasPorBanco(){
@@ -63,18 +84,68 @@ function problema(x){return !!(x&&(x.erro||(x.status&&x.status!=="UPDATED"&&x.st
 
 // ————— topo: soma das contas e diferença pro app —————
 
-function htmlTopo(grupos){
-  var soma=0,n=0;
-  grupos.forEach(function(g){g.contas.forEach(function(c){
-    if(c.tipo!=="cartao"&&typeof c.saldo==="number"){soma+=c.saldo;n++}
-  })});
-  if(!n)return "";
-  var app=saldoAppHoje(),dif=Math.round((soma-app)*100)/100;
-  var txt=Math.abs(dif)<0.005?"bate com o app":
-    dif<0?"o app está <b>"+money(-dif)+"</b> acima do banco":"o banco tem <b>"+money(dif)+"</b> a mais que o app";
+function zero(v){return Math.abs(v)<0.005}
+
+// "−R$ 100,00" quando a parte vai no sentido contrário da diferença do topo
+function parte(v,sentido){v=v*sentido;return (v<0?"−":"")+money(Math.abs(v))}
+
+// o "acertar" só vale com os bancos lidos inteiros: conexão com problema pode ter deixado movimentação de fora
+function bloqueioAcerto(){
+  if(sessao.readOnly)return "leitura";
+  if(bancos.buscando)return "buscando";
+  return ((bancos.cfg&&bancos.cfg.conexoes)||[]).some(problema)?"conexao":"";
+}
+
+function htmlAcerto(d){
+  var r=d.resto,b=bloqueioAcerto();
+  if(b==="leitura")return "";
+  if(b==="conexao")return '<p class="bk-mini velho bk-acerto">Uma conexão está com problema: acerte depois de reconectar, senão o acerto sai errado.</p>';
+  if(tela.acerto===null||Math.abs(tela.acerto-r)>=0.01){
+    tela.acerto=null;
+    return '<button class="btn ghost w bk-acerto" id="bkAcertar"'+(b?' disabled':'')+'>'+
+      (b?"Buscando…":"Acertar os "+money(Math.abs(r))+" com o banco")+'</button>';
+  }
+  var acima=r>0;
+  return '<div class="bk-confirma" role="group" aria-label="Confirmar o acerto">'+
+      '<p>Vai entrar hoje uma <b>'+(acima?"saída":"entrada")+'</b> de <b>'+money(Math.abs(r))+'</b> chamada “acerto com o banco”, '+
+        'e essa parte da diferença some. Dá pra apagar depois, como qualquer lançamento.</p>'+
+      '<p>Se você souber de onde vem, lance o que faltou em vez de acertar: assim o mês mostra pra onde o dinheiro foi.</p>'+
+      (acima?'<p>Se for dinheiro em espécie ou numa caixinha, não acerte: o dinheiro continua seu, só não está na conta.</p>':'')+
+      (acima&&d.vencidas>=0.01?'<p>Tem '+money(d.vencidas)+' em contas vencidas sem “paguei”. Se já pagou alguma, marque na aba saldos antes.</p>':'')+
+      '<div class="rv-acoes"><button class="btn" id="bkAcertarSim"'+(b?' disabled':'')+'>Lançar o acerto</button>'+
+        '<button class="btn ghost" id="bkAcertarNao">cancelar</button></div>'+
+    '</div>';
+}
+
+// de onde vem a diferença: as partes somam o valor do topo, no mesmo sentido dele
+function htmlPorque(d){
+  var s=d.dif>0?1:-1,linhas=[];
+  if(!zero(d.revisar.valor))linhas.push('<li><span>'+plural(d.revisar.n,"movimentação a revisar","movimentações a revisar")+
+    '<small>o banco já tem e o app ainda não. <button type="button" class="bk-link" data-tab="saldos">Revisar na aba saldos</button></small></span>'+
+    '<b>'+parte(d.revisar.valor,s)+'</b></li>');
+  if(!zero(d.recente))linhas.push('<li><span>lançado '+(d.desde<HOJE_ISO?"desde "+dataBR(d.desde):"hoje")+
+    '<small>ainda não aparece no banco: deve chegar na próxima atualização</small></span>'+
+    '<b>'+parte(d.recente,s)+'</b></li>');
+  if(!zero(d.resto))linhas.push('<li class="resto"><span>sem explicação<small>o app não sabe de onde vem</small></span>'+
+    '<b>'+parte(d.resto,s)+'</b></li>');
+  var h='<p class="bk-porque">De onde vêm os '+money(Math.abs(d.dif))+':</p><ul class="bk-partes">'+linhas.join("")+'</ul>';
+  if(!zero(d.resto))return h+htmlAcerto(d);
+  tela.acerto=null;
+  return h+'<p class="bk-mini">Fora isso, bate: a diferença some quando '+
+    (!zero(d.revisar.valor)&&!zero(d.recente)?"você revisar a lista e o banco atualizar":!zero(d.revisar.valor)?"você revisar a lista":"o banco atualizar")+'.</p>';
+}
+
+function htmlTopo(){
+  var d=diferencaBanco();
+  if(!d)return "";
+  var bate=zero(d.dif);
+  var txt=bate?"bate com o app":
+    d.dif>0?"o app está <b>"+money(d.dif)+"</b> acima do banco":"o banco tem <b>"+money(-d.dif)+"</b> a mais que o app";
+  if(bate||escondidos)tela.acerto=null;
   return '<div class="bk-soma">'+
-      '<span>nas contas correntes e poupanças</span><b>'+money(soma)+'</b>'+
-      '<p class="bk-dif'+(Math.abs(dif)<0.005?' ok':'')+'">O app mostra '+money(app)+' hoje: '+txt+'.</p>'+
+      '<span>nas contas correntes e poupanças</span><b>'+valor(d.banco)+'</b>'+
+      '<p class="bk-dif'+(bate?' ok':'')+'">'+(escondidos?"Os saldos estão escondidos. Toque no olho pra ver.":'O app mostra '+money(d.app)+' hoje: '+txt+'.')+'</p>'+
+      (bate||escondidos?'':htmlPorque(d))+
     '</div>'+
     '<p class="hint">Dinheiro em espécie e investimentos não entram nessa soma. Os saldos vêm do Meu Pluggy, que atualiza uma vez por dia: '+
       'podem ter até 24 h de atraso, e o que você gastou hoje pode ainda não ter chegado.</p>';
@@ -88,12 +159,12 @@ function htmlConta(c){
   var nome=esc(c.nome||ROTULO[c.tipo]||"conta");
   if(c.tipo!=="cartao"){
     return '<div class="fixo"><div class="d">'+nome+'<small>'+info.join(" · ")+'</small></div>'+
-      '<b class="'+(c.saldo<0?'neg':'')+'">'+(typeof c.saldo==="number"?money(c.saldo):"—")+'</b></div>';
+      '<b class="'+(c.saldo<0&&!escondidos?'neg':'')+'">'+(typeof c.saldo==="number"?valor(c.saldo):"—")+'</b></div>';
   }
   return '<div class="fixo bk-cartao"><div class="d">'+nome+'<small>'+info.join(" · ")+'</small></div></div>'+
     '<div class="bk-fatura">'+
-      '<div><span>fatura aberta</span><b>'+(typeof c.saldo==="number"?money(c.saldo):"—")+'</b></div>'+
-      '<div><span>limite disponível</span><b>'+(typeof c.limiteDisponivel==="number"?money(c.limiteDisponivel):"—")+'</b></div>'+
+      '<div><span>fatura aberta</span><b>'+(typeof c.saldo==="number"?valor(c.saldo):"—")+'</b></div>'+
+      '<div><span>limite disponível</span><b>'+(typeof c.limiteDisponivel==="number"?valor(c.limiteDisponivel):"—")+'</b></div>'+
       '<div><span>vencimento</span><b>'+(c.vencimento?diaMes(c.vencimento):"—")+'</b></div>'+
     '</div>';
 }
@@ -235,7 +306,8 @@ export function renderAbaBancos(){
     var grupos=contasPorBanco(),comConta={};
     grupos.forEach(function(g){g.contas.forEach(function(c){if(c.conexao)comConta[c.conexao]=1})});
     var soltas=((bancos.cfg&&bancos.cfg.conexoes)||[]).filter(function(x){return x&&x.id&&!comConta[x.id]});
-    h='<section class="bloco bk-resumo"><h2>bancos</h2>'+htmlTopo(grupos)+
+    h='<section class="bloco bk-resumo">'+
+        (grupos.length?'<div class="bk-titulo"><h2>bancos</h2>'+htmlOlho()+'</div>':'<h2>bancos</h2>')+htmlTopo()+
         (!grupos.length&&bancos.cfg&&bancos.cfg.ativo?'<p class="hint">Os saldos aparecem aqui depois da próxima busca.</p>':'')+
       '</section>'+
       (grupos.length||soltas.length?'<div class="bk-bancos">'+grupos.map(htmlBanco).join("")+soltas.map(htmlConexaoSolta).join("")+'</div>':'')+
@@ -296,6 +368,27 @@ function atualizar(){
 export function cliqueAbaBancos(e){
   var t=e.target;
   if(!t.closest||!t.closest("#viewBancos"))return false;
+  if(t.closest("#bkOlho")){trocarOlho();return true}
+  if(t.closest("#bkAcertar")){
+    var d=diferencaBanco();
+    tela.acerto=d&&!zero(d.resto)?d.resto:null;
+    render();
+    var sim=$("bkAcertarSim");
+    if(sim)sim.focus({preventScroll:true});
+    return true;
+  }
+  if(t.closest("#bkAcertarNao")){
+    tela.acerto=null;render();
+    var bt=$("bkAcertar");
+    if(bt)bt.focus({preventScroll:true});
+    return true;
+  }
+  if(t.closest("#bkAcertarSim")){
+    var r=acertarComBanco(tela.acerto);
+    tela.acerto=null;
+    render();toast(r.msg);
+    return true;
+  }
   if(t.closest("#bkAtualizar")){atualizar();return true}
   if(t.closest("#bkLigar")){
     var d=$("bkDesde");

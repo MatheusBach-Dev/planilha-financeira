@@ -81,7 +81,8 @@ export function abrirDia(dia,mk){
     var cor=it.tipo==="entrada"?"var(--pos-deep)":it.tipo==="saida"?"var(--neg-deep)":it.tipo==="economia"?"var(--text-dim)":"var(--sea)";
     var acao=acaoConta(it)+acaoBanco(it),comCheckin=it.checkin&&it.checkin!=="auto";
     return '<div class="item'+(acao?" comconta":"")+'"><i class="dot" style="background:'+cor+'"></i><div class="d">'+
-      esc(it.desc||it.tipo)+'<small>'+(it.cat?esc(it.cat)+" · ":"")+rotuloTipo(it.tipo)+(it.pagamento?" · recebimento automático":
+      esc(it.desc||it.tipo)+'<small>'+(it.cat?esc(it.cat)+" · ":"")+
+        (it.acerto?(it.tipo==="entrada"?"entrada":"saída")+" pra bater com o saldo do banco":rotuloTipo(it.tipo))+(it.pagamento?" · recebimento automático":
         it.parcela?" · parcela "+it.parcela.i+" de "+it.parcela.n+" · "+(it.parcela.forma==="debito"?"débito/boleto":"crédito")+(it.parcela.onde?" "+esc(it.parcela.onde):""):
         it.fixo?(" · conta fixa"+(it.adiadaDe?" · adiada do dia "+it.adiadaDe:"")):"")+(it.cartao&&!it.parcela?" · no cartão":"")+
         (it.bk?' · <span class="selo-banco">conferido com o banco</span>':'')+'</small></div>'+
